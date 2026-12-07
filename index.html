@@ -48,6 +48,20 @@
     }
     .drawer-overlay { transition: opacity 0.3s ease-in-out; }
     .drawer-content { transition: transform 0.3s ease-in-out; }
+
+    /* Promo Code Indicator States */
+    .promo-input {
+      border: 2px solid #E8E1D9;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .promo-input.invalid {
+      border-color: #ef4444;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+    }
+    .promo-input.valid {
+      border-color: #22c55e;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-voxl-bg text-voxl-dark antialiased">
@@ -204,6 +218,10 @@
             <span>Subtotal</span>
             <span id="cartSubtotal" class="font-semibold text-voxl-dark">₱0.00</span>
           </div>
+          <div id="cartDiscountRow" class="hidden justify-between text-emerald-600 font-semibold">
+            <span>Promo Discount (10%)</span>
+            <span id="cartDiscount">-₱0.00</span>
+          </div>
           <div class="flex justify-between">
             <span>Eco Courier Delivery</span>
             <span id="cartShipping" class="font-semibold text-voxl-dark">₱0.00</span>
@@ -252,12 +270,57 @@
       </div>
 
       <form id="checkoutForm" onsubmit="handlePaymentSubmit(event)" class="p-6 space-y-6">
-        <div class="bg-voxl-card p-4 rounded-2xl border border-voxl-border">
-          <h3 class="text-xs font-bold text-voxl-muted uppercase tracking-wider mb-1">Total Payable Amount</h3>
-          <div class="flex justify-between items-center font-bold text-voxl-dark">
-            <span id="checkoutItemCount" class="text-xs text-voxl-muted font-normal">0 Items</span>
+        <!-- Order Summary & Promo Breakdown -->
+        <div class="bg-voxl-card p-4 rounded-2xl border border-voxl-border space-y-2.5">
+          <div class="flex justify-between items-center">
+            <h3 class="text-xs font-bold text-voxl-muted uppercase tracking-wider">Order Summary</h3>
+            <span id="checkoutItemCount" class="text-xs text-voxl-muted font-medium">0 Items</span>
+          </div>
+
+          <div class="space-y-1.5 text-xs text-voxl-muted pt-1 border-t border-voxl-border/70">
+            <div class="flex justify-between">
+              <span>Bill Subtotal</span>
+              <span id="checkoutSubtotalDisplay" class="font-semibold text-voxl-dark">₱0.00</span>
+            </div>
+            <div id="checkoutDiscountRow" class="hidden justify-between text-emerald-700 font-semibold">
+              <span>Promo Discount (10% off bill)</span>
+              <span id="checkoutDiscountDisplay">-₱0.00</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Base Shipping Fee (J&amp;T Express)</span>
+              <span id="checkoutShippingDisplay" class="font-semibold text-voxl-dark">₱100.00</span>
+            </div>
+          </div>
+
+          <div class="flex justify-between items-center font-bold text-voxl-dark pt-2 border-t border-voxl-border">
+            <span class="text-xs uppercase tracking-wider text-voxl-muted">Total Payable Amount</span>
             <span id="checkoutGrandTotal" class="text-xl text-voxl-dark">₱0.00</span>
           </div>
+        </div>
+
+        <!-- Promo Code Box with Indicator -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="promoCodeInput" class="text-xs font-bold text-voxl-dark">Promo Code (Optional)</label>
+            <span id="promoStatusBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-voxl-card text-voxl-muted">
+              No code entered
+            </span>
+          </div>
+          <div class="relative flex items-center">
+            <input 
+              type="text" 
+              id="promoCodeInput" 
+              placeholder="Enter promo code for 10% off bill" 
+              autocomplete="off"
+              spellcheck="false"
+              oninput="handlePromoInput()"
+              class="promo-input w-full pl-4 pr-10 py-3 bg-voxl-bg rounded-xl text-xs sm:text-sm font-semibold uppercase tracking-wider text-voxl-dark placeholder:normal-case placeholder:tracking-normal placeholder:font-normal placeholder:text-voxl-muted focus:outline-none"
+            />
+            <span id="promoStatusIcon" class="absolute right-3.5 text-sm font-bold pointer-events-none"></span>
+          </div>
+          <p id="promoFeedbackMsg" class="text-[11px] text-voxl-muted px-1">
+            Valid codes deduct 10% from your item bill (₱100 shipping fee excluded).
+          </p>
         </div>
 
         <div>
@@ -427,6 +490,51 @@
 
   <!-- ==================== JAVASCRIPT ==================== -->
   <script>
+    const GOOGLE_SHEETS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwq0gU5WuRKcCGGILJbjh7_F5XVbAzL68tKdXoM5jwhIETR2-Le7y5dwhvAj0Uyj45U/exec";
+
+    // --- VALID PROMO CODES (10% off bill, excluding ₱100 shipping fee) ---
+    const VALID_PROMO_CODES = new Set([
+      "XBKBRL", "ALXMUU", "Q6VEB7", "BN6CS9", "6WPS6W", "WHUQSR", "84QCLQ", "RTZKSZ",
+      "KFHVUB", "EC3532", "L4DF4B", "8QSFGC", "MRG85W", "6AEQLA", "427QCF", "YSXEPS",
+      "Z6FS5R", "A8UBHB", "39GEYT", "CZWKKF", "H8Y94D", "53PN2X", "J4YTUT", "Y59UY5",
+      "W5KZ8N", "A7QVW6", "YE2VGB", "BYF4T6", "A7VYCY", "QVFK97", "3J87P9", "QPWK6G",
+      "PYEFGY", "Q65TWL", "W6NK5G", "5ZSJC5", "YQQJ84", "NGBYVD", "7JJPAP", "B6R9YS",
+      "W6SQEP", "T963UH", "8YYJVY", "9TGVLB", "CG7AAX", "UZCY3U", "ZKSC33", "CJ2QSJ",
+      "LZZQNZ", "LKXVJV", "6VVLGR", "2MWMJ5", "JN6EDT", "DXEPMX", "3QMVAY", "25NB9Z",
+      "DC4WWM", "NK2KQX", "964ZVA", "ACH52K", "BPZ3J3", "8N4X5J", "VXXNLT", "QMSAMN",
+      "C9EJXG", "YXHPLF", "SET8NA", "MKZ7LQ", "LHJB2N", "USGC5D", "HP9WF5", "ZB5DEF",
+      "SJLNYH", "P8C2WJ", "GW3WK2", "QVD69P", "YEBCYV", "8C6BLY", "VVNPDS", "UNKHHA",
+      "H8BYZT", "XP8L6Y", "8ZT7ZD", "8LHKHS", "5PKD32", "YZLT8F", "AL4WVT", "JTPLYM",
+      "7MUEJ6", "D6QMEX", "A3KWKE", "QYLLTX", "KNBAB7", "SLBM7Q", "GBU77E", "5KDLZZ",
+      "AU6L9C", "4Z5Q93", "5JECNL", "GQNL6K", "5LBKFT", "Z8KXLP", "V9JVUL", "PECGNQ",
+      "2G25VG", "536SA4", "Z4YX5S", "Y9EKJM", "JZ6SAJ", "J7WYCV"
+    ]);
+
+    // Tracks globally redeemed codes fetched from Google Sheets + local backup
+    let usedPromoCodes = new Set(JSON.parse(localStorage.getItem("voxl_used_promo_codes") || "[]"));
+    let appliedPromoCode = "";
+
+    async function syncUsedPromoCodes() {
+      if (!GOOGLE_SHEETS_WEBHOOK_URL) return;
+      try {
+        const response = await fetch(`${GOOGLE_SHEETS_WEBHOOK_URL}?action=getUsedCodes`);
+        if (!response.ok) return;
+        const data = await response.json();
+        if (Array.isArray(data.usedCodes)) {
+          data.usedCodes.forEach(code => {
+            if (code) usedPromoCodes.add(String(code).trim().toUpperCase());
+          });
+          localStorage.setItem("voxl_used_promo_codes", JSON.stringify([...usedPromoCodes]));
+          // Re-evaluate immediately in case user already typed a code
+          if (document.getElementById("promoCodeInput")) {
+            handlePromoInput();
+          }
+        }
+      } catch (err) {
+        console.warn("Could not sync used promo codes from Google Sheet:", err);
+      }
+    }
+
     // --- COLOR PALETTE DEFINITION ---
     const COLORS = [
       { name: "Black", hex: "#1F1F1F", code: "b" },
@@ -730,7 +838,83 @@
     window.onload = function() {
       renderCategories();
       applyFilters();
+      syncUsedPromoCodes();
     };
+
+    // --- PROMO CODE & PRICING HELPER ---
+    function getOrderTotals() {
+      const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+      const isPromoValid = VALID_PROMO_CODES.has(appliedPromoCode) && !usedPromoCodes.has(appliedPromoCode);
+      const discount = isPromoValid ? subtotal * 0.10 : 0;
+      const shipping = subtotal > 0 ? 100 : 0;
+      const grandTotal = (subtotal - discount) + shipping;
+
+      return {
+        subtotal,
+        isPromoValid,
+        discount,
+        shipping,
+        grandTotal
+      };
+    }
+
+    function handlePromoInput() {
+      const inputEl = document.getElementById("promoCodeInput");
+      const badgeEl = document.getElementById("promoStatusBadge");
+      const iconEl = document.getElementById("promoStatusIcon");
+      const msgEl = document.getElementById("promoFeedbackMsg");
+
+      const rawVal = inputEl.value;
+      const normalized = rawVal.trim().toUpperCase();
+
+      // Reset classes
+      inputEl.classList.remove("invalid", "valid");
+      badgeEl.className = "text-[11px] font-semibold px-2.5 py-0.5 rounded-full transition-colors";
+      iconEl.className = "absolute right-3.5 text-sm font-bold pointer-events-none";
+      msgEl.className = "text-[11px] px-1 transition-colors";
+
+      if (rawVal.length === 0) {
+        // 1. Neutral color if nothing is typed
+        appliedPromoCode = "";
+        badgeEl.classList.add("bg-voxl-card", "text-voxl-muted");
+        badgeEl.innerText = "No code entered";
+        iconEl.innerText = "";
+        msgEl.classList.add("text-voxl-muted");
+        msgEl.innerText = "Valid codes deduct 10% from your item bill (₱100 shipping fee excluded).";
+      } else if (usedPromoCodes.has(normalized)) {
+        // Already redeemed globally -> Red border
+        appliedPromoCode = "";
+        inputEl.classList.add("invalid");
+        badgeEl.classList.add("bg-rose-100", "text-rose-700");
+        badgeEl.innerText = "Already Used";
+        iconEl.classList.add("text-rose-600");
+        iconEl.innerText = "✕";
+        msgEl.classList.add("text-rose-600", "font-medium");
+        msgEl.innerText = "This promo code has already been redeemed on a previous order.";
+      } else if (VALID_PROMO_CODES.has(normalized)) {
+        // 3. Green border if promo code is valid and unused
+        appliedPromoCode = normalized;
+        inputEl.classList.add("valid");
+        badgeEl.classList.add("bg-emerald-100", "text-emerald-800");
+        badgeEl.innerText = "Valid Code";
+        iconEl.classList.add("text-emerald-600");
+        iconEl.innerText = "✓";
+        msgEl.classList.add("text-emerald-700", "font-medium");
+        msgEl.innerText = "Promo applied! 10% deducted from your bill (₱100 shipping fee excluded).";
+      } else {
+        // 2. Red border if started typing (and not valid yet)
+        appliedPromoCode = "";
+        inputEl.classList.add("invalid");
+        badgeEl.classList.add("bg-rose-100", "text-rose-700");
+        badgeEl.innerText = "Invalid / Incomplete";
+        iconEl.classList.add("text-rose-600");
+        iconEl.innerText = "✕";
+        msgEl.classList.add("text-rose-600");
+        msgEl.innerText = "Code not recognized yet. Keep typing or verify your promo code.";
+      }
+
+      updateCheckoutShippingFee();
+    }
 
     function renderCategories() {
       const categories = ["All", "Photo Frame", "Lamps"];
@@ -1500,22 +1684,41 @@
         `}).join('');
       }
 
-      const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-      const selectedShippingFee = 100;
-      const shipping = subtotal > 0 ? selectedShippingFee : 0;
-      const total = subtotal + shipping;
+      const totals = getOrderTotals();
 
-      document.getElementById("cartSubtotal").innerText = `₱${subtotal.toLocaleString('en-PH', {minimumFractionDigits: 2})}`;
-      document.getElementById("cartShipping").innerText = shipping === 0 ? "₱0.00" : `₱${shipping.toLocaleString('en-PH', {minimumFractionDigits: 2})}`;
-      document.getElementById("cartTotal").innerText = `₱${total.toLocaleString('en-PH', {minimumFractionDigits: 2})}`;
+      document.getElementById("cartSubtotal").innerText = `₱${totals.subtotal.toLocaleString('en-PH', {minimumFractionDigits: 2})}`;
+      
+      const cartDiscountRow = document.getElementById("cartDiscountRow");
+      if (totals.isPromoValid && totals.subtotal > 0) {
+        cartDiscountRow.classList.remove("hidden");
+        cartDiscountRow.classList.add("flex");
+        document.getElementById("cartDiscount").innerText = `-₱${totals.discount.toLocaleString('en-PH', {minimumFractionDigits: 2})}`;
+      } else {
+        cartDiscountRow.classList.add("hidden");
+        cartDiscountRow.classList.remove("flex");
+      }
+
+      document.getElementById("cartShipping").innerText = totals.shipping === 0 ? "₱0.00" : `₱${totals.shipping.toLocaleString('en-PH', {minimumFractionDigits: 2})}`;
+      document.getElementById("cartTotal").innerText = `₱${totals.grandTotal.toLocaleString('en-PH', {minimumFractionDigits: 2})}`;
     }
 
     function updateCheckoutShippingFee() {
-      const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-      const selectedShippingFee = 100;
-      const grandTotal = subtotal + selectedShippingFee;
+      const totals = getOrderTotals();
 
-      document.getElementById("checkoutGrandTotal").innerText = `₱${grandTotal.toLocaleString('en-PH', {minimumFractionDigits: 2})}`;
+      document.getElementById("checkoutSubtotalDisplay").innerText = `₱${totals.subtotal.toLocaleString('en-PH', {minimumFractionDigits: 2})}`;
+      document.getElementById("checkoutShippingDisplay").innerText = `₱${totals.shipping.toLocaleString('en-PH', {minimumFractionDigits: 2})}`;
+
+      const discountRow = document.getElementById("checkoutDiscountRow");
+      if (totals.isPromoValid) {
+        discountRow.classList.remove("hidden");
+        discountRow.classList.add("flex");
+        document.getElementById("checkoutDiscountDisplay").innerText = `-₱${totals.discount.toLocaleString('en-PH', {minimumFractionDigits: 2})}`;
+      } else {
+        discountRow.classList.add("hidden");
+        discountRow.classList.remove("flex");
+      }
+
+      document.getElementById("checkoutGrandTotal").innerText = `₱${totals.grandTotal.toLocaleString('en-PH', {minimumFractionDigits: 2})}`;
       updateCartUI();
     }
 
@@ -1542,6 +1745,9 @@
       if (cart.length === 0) return;
       toggleCart(false);
 
+      // Refresh global list of redeemed promo codes whenever checkout opens
+      syncUsedPromoCodes();
+
       const totalItems = cart.reduce((sum, i) => sum + i.quantity, 0);
       document.getElementById("checkoutItemCount").innerText = `${totalItems} item(s) in order`;
       updateCheckoutShippingFee();
@@ -1563,14 +1769,11 @@
       document.getElementById("bdoFields").classList.toggle("hidden", type !== "bdo");
     }
 
-    const GOOGLE_SHEETS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwq0gU5WuRKcCGGILJbjh7_F5XVbAzL68tKdXoM5jwhIETR2-Le7y5dwhvAj0Uyj45U/exec";
-
     function handlePaymentSubmit(e) {
       e.preventDefault();
       
-      const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-      const shippingFee = 100;
-      const grandTotal = subtotal + shippingFee;
+      const totals = getOrderTotals();
+      const grandTotal = totals.grandTotal;
       const selectedMethod = document.querySelector('input[name="paymentMethod"]:checked').value;
       const orderRef = `#VX-${Math.floor(10000 + Math.random() * 90000)}`;
 
@@ -1595,6 +1798,9 @@
 
       // Create an array where each item is a distinct string for individual spreadsheet columns
       const itemsListArray = cart.map(item => `${item.title} (${item.subtitle}) x${item.quantity}`);
+      const promoNote = totals.isPromoValid 
+        ? ` [Promo: ${appliedPromoCode} (-10% = -₱${totals.discount.toLocaleString('en-PH', {minimumFractionDigits: 2})})]` 
+        : "";
 
       const orderData = {
         orderRef: orderRef,
@@ -1602,12 +1808,20 @@
         fullName: document.getElementById("custName").value,
         mobile: document.getElementById("custMobile").value,
         email: document.getElementById("custEmail").value,
-        address: `${document.getElementById("custAddress").value} [Base Shipping ₱100 via J&T Express]`,
+        address: `${document.getElementById("custAddress").value} [Base Shipping ₱100 via J&T Express]${promoNote}`,
         paymentMethod: paymentMethodSummary,
+        promoCode: totals.isPromoValid ? appliedPromoCode : "",
+        discountAmount: `₱${totals.discount.toLocaleString('en-PH', {minimumFractionDigits: 2})}`,
         totalAmount: `₱${grandTotal.toLocaleString('en-PH', {minimumFractionDigits: 2})}`,
         itemsList: itemsListArray,
         items: itemsListArray.join(" | ")
       };
+
+      // Immediately mark the redeemed promo code as used
+      if (totals.isPromoValid && appliedPromoCode) {
+        usedPromoCodes.add(appliedPromoCode);
+        localStorage.setItem("voxl_used_promo_codes", JSON.stringify([...usedPromoCodes]));
+      }
 
       document.getElementById("confOrderRef").innerText = orderRef;
       document.getElementById("confAmount").innerText = `₱${grandTotal.toLocaleString('en-PH', {minimumFractionDigits: 2})}`;
@@ -1629,8 +1843,10 @@
       }
 
       cart = [];
-      updateCartUI();
+      appliedPromoCode = "";
       document.getElementById("checkoutForm").reset();
+      handlePromoInput();
+      updateCartUI();
       togglePaymentFields("gcash");
     }
 
