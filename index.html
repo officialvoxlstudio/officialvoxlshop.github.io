@@ -510,22 +510,25 @@
       "2G25VG", "536SA4", "Z4YX5S", "Y9EKJM", "JZ6SAJ", "J7WYCV"
     ]);
 
-    // Tracks globally redeemed codes fetched from Google Sheets + local backup
+    // Tracks globally redeemed codes synced directly from Google Sheets
     let usedPromoCodes = new Set(JSON.parse(localStorage.getItem("voxl_used_promo_codes") || "[]"));
     let appliedPromoCode = "";
 
     async function syncUsedPromoCodes() {
       if (!GOOGLE_SHEETS_WEBHOOK_URL) return;
       try {
-        const response = await fetch(`${GOOGLE_SHEETS_WEBHOOK_URL}?action=getUsedCodes`);
+        const response = await fetch(`${GOOGLE_SHEETS_WEBHOOK_URL}?action=getUsedCodes&t=${Date.now()}`);
         if (!response.ok) return;
         const data = await response.json();
         if (Array.isArray(data.usedCodes)) {
-          data.usedCodes.forEach(code => {
-            if (code) usedPromoCodes.add(String(code).trim().toUpperCase());
-          });
+          // Replace the list completely so deleted rows in Google Sheets become valid again
+          usedPromoCodes = new Set(
+            data.usedCodes
+              .filter(Boolean)
+              .map(code => String(code).trim().toUpperCase())
+          );
           localStorage.setItem("voxl_used_promo_codes", JSON.stringify([...usedPromoCodes]));
-          // Re-evaluate immediately in case user already typed a code
+
           if (document.getElementById("promoCodeInput")) {
             handlePromoInput();
           }
