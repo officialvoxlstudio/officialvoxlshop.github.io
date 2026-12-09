@@ -1871,5 +1871,12 @@
       }, 2500);
     }
   </script>
+  <script>
+  if (!sessionStorage.getItem("visit_counted")) {
+    const pagePath = encodeURIComponent(window.location.pathname);
+    fetch("https://script.google.com/macros/s/AKfycbxCbsxE_Q2CTNZc3GDgTN7wHnAFUseFGc7EEOvepahko2vrPc4LrEqz7rwL8xgqvjrkRg/exec?page=" + pagePath, { mode: "no-cors" });
+    sessionStorage.setItem("visit_counted", "true");
+  }
+  </script>
 </body>
 </html>
