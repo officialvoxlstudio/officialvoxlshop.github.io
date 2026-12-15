@@ -127,14 +127,14 @@
           3D Printed Studio for Frames & Custom Ambient Lighting
         </h1>
         <p class="text-voxl-muted text-xs sm:text-sm leading-relaxed">
-          Select your frame shapes, pick from 10 signature filament colors, or build your custom Mochi Stack Lamp with real-time live preview!
+          Select your frame shapes, pick from 10 signature filament colors, or explore our 3D printed ambient lamps with real-time light preview!
         </p>
         <div class="pt-2 flex flex-wrap gap-3">
           <button onclick="setCategory('Photo Frame')" class="px-5 py-2.5 bg-voxl-dark text-voxl-bg font-semibold rounded-2xl text-xs hover:bg-black transition-colors shadow-xs">
             Photo Frames (From ₱169)
           </button>
           <button onclick="setCategory('Lamps')" class="px-5 py-2.5 bg-voxl-accent text-voxl-dark font-semibold rounded-2xl text-xs hover:bg-voxl-accentHover transition-colors">
-            Configure Mochi Lamp
+            Explore Ambient Lamps
           </button>
         </div>
       </div>
@@ -824,6 +824,19 @@
           "Amber-Black-Warm White-on": "mochistack/mochi-amber-black-warm white.png",
           "Amber-Bronze-Warm White-on": "mochistack/mochi-amber-bronze-warm white.png"
         }
+      },
+      {
+        id: "p4",
+        title: "Fluted Square Lamp",
+        category: "Lamps",
+        price: 1299.00,
+        tag: "₱1,299 • 109 × 109 × 135 mm",
+        badgeColor: "bg-amber-100 text-amber-800",
+        description: "Architectural 3D printed fluted square lamp in warm amber finish casting soft ribbed ambient glow (109 × 109 × 135 mm).",
+        isFlutedLamp: true,
+        dimensions: "109 x 109 x 135 mm",
+        imageOff: "flutedsquare/flutedsquare-amber-off.png",
+        imageOn: "flutedsquare/flutedsquare-amber-on.png"
       }
     ];
 
@@ -835,7 +848,8 @@
     let productSelections = {
       "p1": { shape: "Wavy", colorName: "Orange", hex: "#FF5722", color1: null, color2: null, activeColorSlot: 1 },
       "p2": { shape: "Twisty Pop", colorName: "Orange", hex: "#FF5722", color1: null, color2: null, activeColorSlot: 1 },
-      "p3": { size: "Small", price: 499, top: "Silk White", base: "Oak", bulb: "Warm White", power: "off" }
+      "p3": { size: "Small", price: 499, top: "Silk White", base: "Oak", bulb: "Warm White", power: "off" },
+      "p4": { power: "off", finish: "Amber", dimensions: "109 x 109 x 135 mm" }
     };
 
     window.onload = function() {
@@ -877,7 +891,6 @@
       msgEl.className = "text-[11px] px-1 transition-colors";
 
       if (rawVal.length === 0) {
-        // 1. Neutral color if nothing is typed
         appliedPromoCode = "";
         badgeEl.classList.add("bg-voxl-card", "text-voxl-muted");
         badgeEl.innerText = "No code entered";
@@ -885,7 +898,6 @@
         msgEl.classList.add("text-voxl-muted");
         msgEl.innerText = "Valid codes deduct 10% from your item bill (₱100 shipping fee excluded).";
       } else if (usedPromoCodes.has(normalized)) {
-        // Already redeemed globally -> Red border
         appliedPromoCode = "";
         inputEl.classList.add("invalid");
         badgeEl.classList.add("bg-rose-100", "text-rose-700");
@@ -895,7 +907,6 @@
         msgEl.classList.add("text-rose-600", "font-medium");
         msgEl.innerText = "This promo code has already been redeemed on a previous order.";
       } else if (VALID_PROMO_CODES.has(normalized)) {
-        // 3. Green border if promo code is valid and unused
         appliedPromoCode = normalized;
         inputEl.classList.add("valid");
         badgeEl.classList.add("bg-emerald-100", "text-emerald-800");
@@ -905,7 +916,6 @@
         msgEl.classList.add("text-emerald-700", "font-medium");
         msgEl.innerText = "Promo applied! 10% deducted from your bill (₱100 shipping fee excluded).";
       } else {
-        // 2. Red border if started typing (and not valid yet)
         appliedPromoCode = "";
         inputEl.classList.add("invalid");
         badgeEl.classList.add("bg-rose-100", "text-rose-700");
@@ -992,7 +1002,7 @@
                 <div class="flex justify-between items-start mb-4">
                   <span class="px-3 py-1 rounded-full text-xs font-bold ${p.badgeColor}">${p.tag}</span>
                   <button 
-                    onclick="toggleLampPower()"
+                    onclick="toggleLampPower('p3')"
                     class="px-3 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
                       opts.power === 'on' ? 'bg-amber-400 text-amber-950 shadow-sm' : 'bg-voxl-card text-voxl-muted border border-voxl-border'
                     }"
@@ -1021,6 +1031,54 @@
                   <button onclick="openCustomizerModal('p3')" class="px-5 py-2.5 bg-voxl-dark hover:bg-black text-voxl-bg rounded-xl text-xs font-semibold transition-colors flex items-center gap-2">
                     <i class="fa-solid fa-sliders text-xs"></i>
                     <span>Customize</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (p.isFlutedLamp) {
+          const opts = productSelections["p4"];
+          const flutedImgPath = getProductImagePath("p4");
+          return `
+            <div class="bg-voxl-surface rounded-3xl p-6 border border-voxl-border hover:shadow-lg transition-all flex flex-col justify-between group">
+              <div>
+                <div class="flex justify-between items-start mb-4">
+                  <span class="px-3 py-1 rounded-full text-xs font-bold ${p.badgeColor}">${p.tag}</span>
+                  <button 
+                    onclick="toggleLampPower('p4')"
+                    class="px-3 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
+                      opts.power === 'on' ? 'bg-amber-400 text-amber-950 shadow-sm' : 'bg-voxl-card text-voxl-muted border border-voxl-border'
+                    }"
+                  >
+                    <i class="fa-solid fa-power-off text-[10px]"></i>
+                    <span>${opts.power === 'on' ? 'ON' : 'OFF'}</span>
+                  </button>
+                </div>
+
+                <div class="h-64 bg-voxl-card rounded-2xl p-4 mb-5 flex items-center justify-center border border-voxl-border relative overflow-hidden cursor-pointer" onclick="openCustomizerModal('p4')" id="preview-box-p4">
+                  <img 
+                    src="${flutedImgPath}" 
+                    alt="${p.title}" 
+                    onerror="this.onerror=null; this.src='flutedsquare/flutedsquare-amber-off.png';" 
+                    class="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"
+                  />
+                </div>
+
+                <h3 class="text-lg font-bold text-voxl-dark mb-1">${p.title}</h3>
+                <p class="text-voxl-muted text-xs mb-4 leading-relaxed">${p.description}</p>
+              </div>
+
+              <div class="flex items-center justify-between gap-3 pt-4 border-t border-voxl-border">
+                <span class="text-lg font-bold text-voxl-dark">₱${p.price.toLocaleString('en-PH', {minimumFractionDigits: 2})}</span>
+                <div class="flex gap-2">
+                  <button onclick="openCustomizerModal('p4')" class="px-4 py-2.5 bg-voxl-card hover:bg-voxl-border text-voxl-dark rounded-xl text-xs font-semibold transition-colors">
+                    Details
+                  </button>
+                  <button onclick="addToCart('p4')" class="px-4 py-2.5 bg-voxl-dark hover:bg-black text-voxl-bg rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5">
+                    <i class="fa-solid fa-bag-shopping text-xs"></i>
+                    <span>Add</span>
                   </button>
                 </div>
               </div>
@@ -1083,6 +1141,11 @@
       const p = PRODUCTS.find(item => item.id === productId);
       if (!p) return "";
       
+      if (p.isFlutedLamp) {
+        const opts = productSelections["p4"];
+        return opts.power === "on" ? p.imageOn : p.imageOff;
+      }
+
       if (p.isLamp) {
         const lampOpts = productSelections["p3"];
         
@@ -1229,16 +1292,17 @@
       openCustomizerModal(productId);
     }
 
-    function setLampCardOption(key, val) {
-      productSelections["p3"][key] = val;
-      const lampImgPath = getProductImagePath("p3");
-      const previewContainer = document.getElementById("preview-box-p3");
+    function setLampCardOption(productId, key, val) {
+      productSelections[productId][key] = val;
+      const imgPath = getProductImagePath(productId);
+      const previewContainer = document.getElementById(`preview-box-${productId}`);
+      const fallbackSrc = productId === "p4" ? "flutedsquare/flutedsquare-amber-off.png" : "mochistack/Mochi Stack no background.png";
       if (previewContainer) {
         previewContainer.innerHTML = `
           <img 
-            src="${lampImgPath}" 
-            alt="Mochi Stack Ambient Lamp" 
-            onerror="this.onerror=null; this.src='mochistack/Mochi Stack no background.png';" 
+            src="${imgPath}" 
+            alt="Ambient Lamp" 
+            onerror="this.onerror=null; this.src='${fallbackSrc}';" 
             class="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"
           />
         `;
@@ -1246,16 +1310,67 @@
       applyFilters();
     }
 
-    function toggleLampPower() {
-      productSelections["p3"].power = productSelections["p3"].power === "on" ? "off" : "on";
-      setLampCardOption("power", productSelections["p3"].power);
+    function toggleLampPower(productId = "p3") {
+      productSelections[productId].power = productSelections[productId].power === "on" ? "off" : "on";
+      setLampCardOption(productId, "power", productSelections[productId].power);
     }
 
     function openCustomizerModal(productId) {
       const p = PRODUCTS.find(item => item.id === productId);
       const container = document.getElementById("customizerModalContent");
 
-      if (p.isLamp) {
+      if (p.isFlutedLamp) {
+        const opts = productSelections["p4"];
+        const flutedImgPath = getProductImagePath("p4");
+
+        container.innerHTML = `
+          <div class="space-y-6">
+            <div>
+              <span class="px-3 py-1 rounded-full text-xs font-bold ${p.badgeColor} inline-block mb-2">Lamps Collection</span>
+              <h3 class="text-xl font-bold text-voxl-dark">${p.title}</h3>
+            </div>
+            
+            <div class="bg-voxl-card rounded-2xl p-6 flex justify-center border border-voxl-border h-72 items-center relative overflow-hidden">
+              <img 
+                src="${flutedImgPath}" 
+                alt="${p.title}" 
+                onerror="this.onerror=null; this.src='flutedsquare/flutedsquare-amber-off.png';" 
+                class="max-h-full max-w-full object-contain drop-shadow-md transition-all duration-300"
+              />
+              <button 
+                onclick="toggleLampPower('p4'); openCustomizerModal('p4');"
+                class="absolute top-4 right-4 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  opts.power === 'on' ? 'bg-amber-400 text-amber-950 shadow-sm' : 'bg-voxl-surface text-voxl-muted border border-voxl-border'
+                }"
+              >
+                <i class="fa-solid fa-power-off text-[10px]"></i>
+                <span>${opts.power === 'on' ? 'Light ON' : 'Light OFF'}</span>
+              </button>
+            </div>
+
+            <div class="space-y-3 text-xs">
+              <p class="text-voxl-muted leading-relaxed">${p.description}</p>
+              <div class="grid grid-cols-2 gap-3 pt-1">
+                <div class="p-3 bg-voxl-bg rounded-xl border border-voxl-border">
+                  <span class="text-[10px] uppercase font-bold text-voxl-muted block">Dimensions</span>
+                  <span class="text-xs font-bold text-voxl-dark mt-0.5 block">${p.dimensions}</span>
+                </div>
+                <div class="p-3 bg-voxl-bg rounded-xl border border-voxl-border">
+                  <span class="text-[10px] uppercase font-bold text-voxl-muted block">Shade Finish</span>
+                  <span class="text-xs font-bold text-voxl-dark mt-0.5 flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full border border-black/20 inline-block bg-[#E59A3C]"></span>
+                    <span>Amber Diffuser</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <button onclick="addToCart('p4'); closeCustomizerModal();" class="w-full py-4 bg-voxl-dark text-voxl-bg font-bold rounded-2xl hover:bg-black transition-colors text-xs">
+              Add Fluted Square Lamp to Bag - ₱${p.price.toLocaleString('en-PH', {minimumFractionDigits: 2})}
+            </button>
+          </div>
+        `;
+      } else if (p.isLamp) {
         const opts = productSelections["p3"];
         const lampImgPath = getProductImagePath("p3");
         const availableBases = getMochiBaseColors(opts.top);
@@ -1272,7 +1387,7 @@
                 class="max-h-full max-w-full object-contain drop-shadow-md"
               />
               <button 
-                onclick="toggleLampPower(); openCustomizerModal('p3');"
+                onclick="toggleLampPower('p3'); openCustomizerModal('p3');"
                 class="absolute top-4 right-4 px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 ${
                   opts.power === 'on' ? 'bg-amber-400 text-amber-950 shadow-sm' : 'bg-voxl-surface text-voxl-muted border border-voxl-border'
                 }"
@@ -1520,7 +1635,17 @@
       
       let cartItem = {};
 
-      if (product.isLamp) {
+      if (product.isFlutedLamp) {
+        cartItem = {
+          cartId: "lamp-fluted-square-amber",
+          productId: productId,
+          title: "Fluted Square Lamp",
+          subtitle: `Amber | ${product.dimensions}`,
+          price: product.price,
+          quantity: 1,
+          isFlutedLamp: true
+        };
+      } else if (product.isLamp) {
         const opts = productSelections["p3"];
         const variantKey = `lamp-${opts.size}-${opts.top}-${opts.base}-${opts.bulb}`;
         
@@ -1624,7 +1749,9 @@
         container.innerHTML = cart.map(item => {
           let cartImgSrc = "photostrip/wavy.png";
 
-          if (item.isLamp) {
+          if (item.isFlutedLamp) {
+            cartImgSrc = "flutedsquare/flutedsquare-amber-on.png";
+          } else if (item.isLamp) {
             const lampProduct = PRODUCTS.find(p => p.id === item.productId);
             const lampCombo = `${item.top}-${item.base}`;
             if (lampProduct && lampProduct.colorImageMap && lampProduct.colorImageMap[lampCombo]) {
