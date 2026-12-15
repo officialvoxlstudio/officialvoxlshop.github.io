@@ -1959,6 +1959,11 @@
         ? ` [Promo: ${appliedPromoCode} (-10% = -₱${totals.discount.toLocaleString('en-PH', {minimumFractionDigits: 2})})]` 
         : "";
 
+      const utmDate = sessionStorage.getItem("voxl_utm_date") || "None";
+      const utmSource = sessionStorage.getItem("voxl_utm_source") || "Direct";
+      const utmMedium = sessionStorage.getItem("voxl_utm_medium") || "None";
+      const utmCampaign = sessionStorage.getItem("voxl_utm_campaign") || "None";
+
       const orderData = {
         orderRef: orderRef,
         timestamp: new Date().toLocaleString("en-PH", { timeZone: "Asia/Manila" }),
@@ -1971,7 +1976,11 @@
         discountAmount: `₱${totals.discount.toLocaleString('en-PH', {minimumFractionDigits: 2})}`,
         totalAmount: `₱${grandTotal.toLocaleString('en-PH', {minimumFractionDigits: 2})}`,
         itemsList: itemsListArray,
-        items: itemsListArray.join(" | ")
+        items: itemsListArray.join(" | "),
+        utmDate: utmDate,
+        utmSource: utmSource,
+        utmMedium: utmMedium,
+        utmCampaign: utmCampaign
       };
 
       // Immediately mark the redeemed promo code as used
@@ -2026,21 +2035,39 @@
     }
   </script>
   <script>
-if (!sessionStorage.getItem("visit_counted")) {
+  (function () {
     const urlParams = new URLSearchParams(window.location.search);
-    const campaign = urlParams.get("utm_campaign") || "None";
-    const dateCode = urlParams.get("utm_date") || (/^\d{8}/.test(campaign) ? campaign.slice(0, 8) : "None");
+    const campaignParam = urlParams.get("utm_campaign");
+    const dateParam = urlParams.get("utm_date");
+    const sourceParam = urlParams.get("utm_source");
+    const mediumParam = urlParams.get("utm_medium");
 
-    const params = new URLSearchParams({
-      page: window.location.pathname,
-      date: dateCode,
-      source: urlParams.get("utm_source") || "Direct",
-      medium: urlParams.get("utm_medium") || "None",
-      campaign: campaign
-    });
+    if (sourceParam) sessionStorage.setItem("voxl_utm_source", sourceParam);
+    if (mediumParam) sessionStorage.setItem("voxl_utm_medium", mediumParam);
+    if (campaignParam) sessionStorage.setItem("voxl_utm_campaign", campaignParam);
 
-    fetch("https://script.google.com/macros/s/AKfycbxCbsxE_Q2CTNZc3GDgTN7wHnAFUseFGc7EEOvepahko2vrPc4LrEqz7rwL8xgqvjrkRg/exec?" + params.toString(), { mode: "no-cors" });
-    sessionStorage.setItem("visit_counted", "true");
-  }  </script>
-</body>
+    const resolvedDate =
+      dateParam ||
+      (campaignParam && /^\d{8}/.test(campaignParam) ? campaignParam.slice(0, 8) : "");
+    if (resolvedDate) sessionStorage.setItem("voxl_utm_date", resolvedDate);
+
+    if (!sessionStorage.getItem("visit_counted")) {
+      const params = new URLSearchParams({
+        page: window.location.pathname,
+        date: sessionStorage.getItem("voxl_utm_date") || "None",
+        source: sessionStorage.getItem("voxl_utm_source") || "Direct",
+        medium: sessionStorage.getItem("voxl_utm_medium") || "None",
+        campaign: sessionStorage.getItem("voxl_utm_campaign") || "None"
+      });
+
+      fetch(
+        "https://script.google.com/macros/s/AKfycbxCbsxE_Q2CTNZc3GDgTN7wHnAFUseFGc7EEOvepahko2vrPc4LrEqz7rwL8xgqvjrkRg/exec?" +
+          params.toString(),
+        { mode: "no-cors" }
+      );
+      sessionStorage.setItem("visit_counted", "true");
+    }
+  })();
+  </script>
+ </body>
 </html>
