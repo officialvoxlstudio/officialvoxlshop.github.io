@@ -856,7 +856,34 @@
       renderCategories();
       applyFilters();
       syncUsedPromoCodes();
+      handleProductURLParam();
     };
+
+    // --- DEEP LINK URL PARAMETER HANDLER ---
+    function handleProductURLParam() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const productParam = (urlParams.get("product") || "").toLowerCase().trim();
+
+      const productMap = {
+        "photobooth": "p1",
+        "photobooth-strip": "p1",
+        "p1": "p1",
+        "instax": "p2",
+        "instax-mini": "p2",
+        "p2": "p2",
+        "mochi": "p3",
+        "mochi-stack": "p3",
+        "p3": "p3",
+        "fluted": "p4",
+        "fluted-square": "p4",
+        "p4": "p4"
+      };
+
+      const targetId = productMap[productParam];
+      if (targetId) {
+        openCustomizerModal(targetId);
+      }
+    }
 
     // --- PROMO CODE & PRICING HELPER ---
     function getOrderTotals() {
