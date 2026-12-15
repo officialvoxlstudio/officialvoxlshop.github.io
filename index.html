@@ -2025,12 +2025,21 @@
       }, 2500);
     }
   </script>
-  <script>
-  if (!sessionStorage.getItem("visit_counted")) {
-    const pagePath = encodeURIComponent(window.location.pathname);
-    fetch("https://script.google.com/macros/s/AKfycbxCbsxE_Q2CTNZc3GDgTN7wHnAFUseFGc7EEOvepahko2vrPc4LrEqz7rwL8xgqvjrkRg/exec?page=" + pagePath, { mode: "no-cors" });
+if (!sessionStorage.getItem("visit_counted")) {
+    const urlParams = new URLSearchParams(window.location.search);
+    const campaign = urlParams.get("utm_campaign") || "None";
+    const dateCode = urlParams.get("utm_date") || (/^\d{8}/.test(campaign) ? campaign.slice(0, 8) : "None");
+
+    const params = new URLSearchParams({
+      page: window.location.pathname,
+      date: dateCode,
+      source: urlParams.get("utm_source") || "Direct",
+      medium: urlParams.get("utm_medium") || "None",
+      campaign: campaign
+    });
+
+    fetch("https://script.google.com/macros/s/AKfycbxCbsxE_Q2CTNZc3GDgTN7wHnAFUseFGc7EEOvepahko2vrPc4LrEqz7rwL8xgqvjrkRg/exec?" + params.toString(), { mode: "no-cors" });
     sessionStorage.setItem("visit_counted", "true");
-  }
-  </script>
+  }  </script>
 </body>
 </html>
